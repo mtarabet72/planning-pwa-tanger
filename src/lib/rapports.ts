@@ -31,17 +31,18 @@ export const estPeriode = (p: string): p is Periode => (PERIODES as readonly str
 // ─── Natures de poste (statistiques) : travail + repos, congé, maladie, férié, etc. ───────────
 
 /** Toutes les natures de poste, dans l'ordre d'affichage (travail d'abord, puis absences / repos). */
-export const NATURES = ['M', 'T', 'S', 'HN', 'R', 'C', 'MAL', 'AT', 'FOR', 'FE', 'JR'] as const satisfies readonly Poste[];
+export const NATURES = ['M', 'T', 'S', 'HN', 'PER-M', 'PER-T', 'PER-S', 'R', 'C', 'MAL', 'AT', 'FOR', 'FE', 'JR'] as const satisfies readonly Poste[];
 
 export const NATURE_COULEUR: Record<Poste, string> = {
   M: '#f59e0b', T: '#3b82f6', S: '#6366f1', HN: '#14b8a6',
   R: '#9ca3af', C: '#10b981', MAL: '#f43f5e', AT: '#ef4444', FOR: '#8b5cf6', FE: '#f97316', JR: '#06b6d4',
+  'PER-M': '#d946ef', 'PER-T': '#ec4899', 'PER-S': '#a855f7',
 };
 
 export const estPoste = (p: string): p is Poste => (NATURES as readonly string[]).includes(p);
 
 export const naturesVides = (): Record<Poste, number> =>
-  ({ M: 0, T: 0, S: 0, HN: 0, R: 0, C: 0, MAL: 0, AT: 0, FOR: 0, FE: 0, JR: 0 });
+  ({ M: 0, T: 0, S: 0, HN: 0, R: 0, C: 0, MAL: 0, AT: 0, FOR: 0, FE: 0, JR: 0, 'PER-M': 0, 'PER-T': 0, 'PER-S': 0 });
 
 /** Compte les occurrences de chaque nature dans une liste de codes de poste (codes inconnus ignorés). */
 export function compterNatures(postes: Iterable<string>): Record<Poste, number> {

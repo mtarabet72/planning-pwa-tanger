@@ -9,7 +9,7 @@ import * as XLSX from 'xlsx';
 import { getLundi, addDays, formatDate, formatDisplay, parseDateIso, JOURS } from '../lib/dates';
 import { lireParLots, lireToutesLesPages } from '../lib/pagination';
 import { dessinerGraphiquesPDF } from '../lib/pdfGraphiques';
-import { type Poste, POSTE_STYLE_FLAT as POSTE_STYLE, POSTE_LABEL, estTravail, estAbsence } from '../lib/postes';
+import { type Poste, POSTE_STYLE_FLAT as POSTE_STYLE, POSTE_LABEL, estTravail, estAbsence, estPostePermanence } from '../lib/postes';
 import {
   PERIODES, estPeriode, estPoste, periodesVides, compterNatures, naturesVides, statsNatures, filtrerJournalier, filtrerHebdo, filtrerMensuel,
   statsJournalier, statsHebdo, statsMensuel, mentionsFiltres,
@@ -38,7 +38,7 @@ type TabType = 'journalier' | 'hebdomadaire' | 'mensuel';
 /** Libellé du groupe « Encadrement » (Chefs de Rayon & Assistantes) dans les listes, au même titre qu'un rayon. */
 const ENCADREMENT = 'Encadrement';
 
-const ORDRE_POSTE: Record<Poste, number> = { M: 0, T: 1, S: 2, HN: 3, R: 4, C: 5, MAL: 6, AT: 7, FOR: 8, FE: 9, JR: 10 };
+const ORDRE_POSTE: Record<Poste, number> = { M: 0, T: 1, S: 2, HN: 3, 'PER-M': 4, 'PER-T': 5, 'PER-S': 6, R: 7, C: 8, MAL: 9, AT: 10, FOR: 11, FE: 12, JR: 13 };
 
 const moisCourant = (): string => {
   const n = new Date();
@@ -270,10 +270,10 @@ export default function Rapports() {
         let nat = naturesParDep.get(depId);
         if (!nat) { nat = naturesVides(); naturesParDep.set(depId, nat); }
         if (estPoste(l.poste)) nat[l.poste]++;
-        if (!estPeriode(l.poste)) continue;
+        if (!estPeriode(l.poste) && !estPostePermanence(l.poste)) continue; // les permanences (PER-x) sont des présences
         let liste = parDep.get(depId);
         if (!liste) { liste = []; parDep.set(depId, liste); }
-        liste.push({ nom: col.nom, prenom: col.prenom, poste: l.poste });
+        liste.push({ nom: col.nom, prenom: col.prenom, poste: l.poste as Poste });
       }
       for (const dep of deps) {
         const natures = naturesParDep.get(dep.id);
@@ -418,7 +418,7 @@ export default function Rapports() {
       }
       return {
         nom, prenom, rayonNom, depNom,
-        travail: PERIODES.reduce((a, p) => a + parPeriode[p], 0),
+        travail: PERIODES.reduce((a, p) => a + parPeriode[p], 0) + postes.filter(estPostePermanence).length, // permanences = jours travaillés
         repos,
         conge,
         absences,
@@ -837,7 +837,7 @@ export default function Rapports() {
                         </thead>
                         <tbody className="divide-y divide-gray-50">
                           {rayon.collaborateurs.map((c, i) => {
-                            const travail = c.postes.filter(p => p !== null && estTravail(p)).length;
+                            const travail = c.postes.filter(p => p !== null && (estTravail(p) || estPostePermanence(p))).length;
                             return (
                               <tr key={i} className="hover:bg-gray-50">
                                 <td className="px-4 py-2 font-medium">{c.nom} <span className="text-gray-400 font-normal">{c.prenom}</span></td>

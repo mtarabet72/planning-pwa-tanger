@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { ChevronLeft, ChevronRight, Save, Loader2, Printer, FileText, Shield, Crown, Search, Plus, X, Settings, Clock } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { purgerLignesOrphelines } from '../lib/planningLignes';
+import { chargerPermanencesEncadrement, cleAffectation } from '../lib/permanenceSync';
 import { useAuth } from '../context/AuthContext';
 import { useAssistant } from '../context/AssistantContext';
 import { useToast } from '../context/ToastContext';
@@ -66,6 +67,11 @@ export default function PlanningDirection() {
   const [permVue, setPermVue] = useState<'jour' | 'grille'>('jour');
   const [slotPicker, setSlotPicker] = useState<{ dateStr: string; poste: 'M' | 'T' | 'S' } | null>(null);
   const [searchSlot, setSearchSlot] = useState('');
+  // Permanences reportées depuis le planning Encadrement (PER-M / PER-T / PER-S) : clé « collaborateur|jour » → créneau.
+  // Ces cases ne se modifient que dans le planning Encadrement (source), sinon elles seraient écrasées à son prochain enregistrement.
+  const [verrous, setVerrous] = useState<Record<string, 'M' | 'T' | 'S'>>({});
+  const estVerrouille = (colId: string, jour: string) => !!verrous[cleAffectation({ collaborateurId: colId, jour })];
+  const MSG_VERROU = 'Cette permanence vient du planning Encadrement (PER-M / PER-T / PER-S) : modifiez-la dans le planning Encadrement.';
 
   // --- HORAIRES DES CRÉNEAUX (configurable, change selon la saison) ---
   const [horaires, setHoraires] = useState<Record<'M' | 'T' | 'S', { debut: string; fin: string }>>(HORAIRES_DEFAUT);
@@ -118,8 +124,11 @@ export default function PlanningDirection() {
     setPermGrille({});
     setPermPlanningId(null);
     setPermMembres([]);
+    setVerrous({});
 
     const debut = formatDate(semaine);
+    let membresCharges: Collaborateur[] = [];
+    let grilleChargee: Grille = {};
     const { data: plan } = await supabase
       .from('plannings_permanence').select('id').eq('semaine_debut', debut).eq('type', 'permanence').single();
 
@@ -137,6 +146,7 @@ export default function PlanningDirection() {
         id: m.collaborateur_id, nom: m.collaborateurs?.nom ?? '', prenom: m.collaborateurs?.prenom ?? '',
         rayonNom: m.collaborateurs?.rayons?.nom ?? '—',
       }));
+      membresCharges = membres;
       setPermMembres(membres);
 
       const { data: lignes } = await supabase
@@ -146,7 +156,36 @@ export default function PlanningDirection() {
         if (!g[l.collaborateur_id]) g[l.collaborateur_id] = {};
         g[l.collaborateur_id][l.jour] = l.poste as Poste;
       }
+      grilleChargee = g;
       setPermGrille(g);
+    }
+
+    // Permanences du planning Encadrement (PER-x) : toujours affichées sur le bon créneau, même si le report
+    // automatique n'a pas encore pu être enregistré (elles sont écrites à l'enregistrement de cet écran).
+    try {
+      const permanences = await chargerPermanencesEncadrement(debut);
+      if (permanences.length) {
+        const v: Record<string, 'M' | 'T' | 'S'> = {};
+        const g: Grille = { ...grilleChargee };
+        for (const p of permanences) {
+          v[cleAffectation(p)] = p.creneau;
+          g[p.collaborateurId] = { ...g[p.collaborateurId], [p.jour]: p.creneau };
+        }
+        const connus = new Set(membresCharges.map(m => m.id));
+        const manquants = [...new Set(permanences.map(p => p.collaborateurId))].filter(id => !connus.has(id));
+        let membres = membresCharges;
+        if (manquants.length) {
+          const { data: cols } = await supabase.from('collaborateurs').select('id, nom, prenom, rayons(nom)').in('id', manquants);
+          const ajoutes = ((cols ?? []) as unknown as { id: string; nom: string; prenom: string; rayons: { nom: string } | null }[])
+            .map(c => ({ id: c.id, nom: c.nom, prenom: c.prenom, rayonNom: c.rayons?.nom ?? '—' }));
+          membres = [...membresCharges, ...ajoutes];
+        }
+        setPermMembres(membres);
+        setPermGrille(g);
+        setVerrous(v);
+      }
+    } catch (err) {
+      console.error('Permanences du planning Encadrement non chargées :', err);
     }
     setPermLoading(false);
   }
@@ -187,6 +226,7 @@ export default function PlanningDirection() {
   }
 
   async function handleRemoveMembre(id: string) {
+    if (jours.some(j => estVerrouille(id, formatDate(j)))) { toast.info(MSG_VERROU); return; }
     if (!permPlanningId) return;
     await supabase.from('permanence_membres').delete().eq('planning_id', permPlanningId).eq('collaborateur_id', id);
     await supabase.from('permanence_lignes').delete().eq('planning_id', permPlanningId).eq('collaborateur_id', id);
@@ -194,11 +234,13 @@ export default function PlanningDirection() {
   }
 
   function setPermPoste(colId: string, jour: string, poste: Poste) {
+    if (estVerrouille(colId, jour)) { toast.info(MSG_VERROU); return; }
     setPermGrille(prev => ({ ...prev, [colId]: { ...prev[colId], [jour]: poste } }));
     setPermSaved(false);
   }
 
   function cyclePermPoste(colId: string, jour: string) {
+    if (estVerrouille(colId, jour)) { toast.info(MSG_VERROU); return; }
     setPermGrille(prev => {
       const current: Poste = prev[colId]?.[jour] ?? 'R';
       const idx = POSTES_CYCLE.indexOf(current);
@@ -215,6 +257,12 @@ export default function PlanningDirection() {
 
   // Assigne un membre à un créneau pour un jour (libère automatiquement l'ancien titulaire)
   function assignSlot(dateStr: string, poste: 'M' | 'T' | 'S', collaborateurId: string) {
+    const titulaire = getAssigne(dateStr, poste);
+    if (estVerrouille(collaborateurId, dateStr) || (titulaire && titulaire.id !== collaborateurId && estVerrouille(titulaire.id, dateStr))) {
+      toast.info(MSG_VERROU);
+      setSlotPicker(null);
+      return;
+    }
     setPermGrille(prev => {
       const next: Grille = { ...prev };
       for (const m of permMembres) {
@@ -233,6 +281,7 @@ export default function PlanningDirection() {
   function clearSlot(dateStr: string, poste: 'M' | 'T' | 'S') {
     const current = getAssigne(dateStr, poste);
     if (!current) return;
+    if (estVerrouille(current.id, dateStr)) { toast.info(MSG_VERROU); return; }
     setPermGrille(prev => ({ ...prev, [current.id]: { ...prev[current.id], [dateStr]: 'R' } }));
     setPermSaved(false);
   }
@@ -731,6 +780,7 @@ export default function PlanningDirection() {
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 flex-1">
                       {CRENEAU_ORDRE.map(poste => {
                         const assigne = getAssigne(dateStr, poste);
+                        const deEncadrement = !!assigne && estVerrouille(assigne.id, dateStr);
                         return (
                           <button
                             key={poste}
@@ -745,11 +795,16 @@ export default function PlanningDirection() {
                               <>
                                 <div className="text-sm font-semibold text-gray-800 truncate">{assigne.nom} {assigne.prenom}</div>
                                 <div className="text-[11px] text-gray-400">{horaires[poste].debut} – {horaires[poste].fin}</div>
+                                {deEncadrement && (
+                                  <span className="inline-block mt-1 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-fuchsia-100 text-fuchsia-700">
+                                    Depuis Encadrement
+                                  </span>
+                                )}
                               </>
                             ) : (
                               <div className="text-sm text-gray-300 italic">Non assigné</div>
                             )}
-                            {assigne && (
+                            {assigne && !deEncadrement && (
                               <span
                                 onClick={e => { e.stopPropagation(); clearSlot(dateStr, poste); }}
                                 className="absolute top-1.5 right-1.5 p-1 rounded-lg text-gray-300 hover:text-red-500 hover:bg-red-50 opacity-0 group-hover:opacity-100 transition"
@@ -810,9 +865,10 @@ export default function PlanningDirection() {
                               onTouchEnd={() => handlePressEnd(c.id, dateStr, 'permanence')}
                               onTouchCancel={handlePressCancel}
                               onContextMenu={e => e.preventDefault()}
+                              title={estVerrouille(c.id, dateStr) ? 'Permanence venant du planning Encadrement' : undefined}
                               className={`w-10 h-8 rounded-lg border font-bold transition select-none hover:opacity-80 ${
                                 poste.length > 1 ? 'text-[9px]' : 'text-xs'
-                              } ${POSTE_STYLE[poste]}`}>
+                              } ${POSTE_STYLE[poste]} ${estVerrouille(c.id, dateStr) ? 'ring-2 ring-fuchsia-400' : ''}`}>
                               {poste}
                             </button>
                           </td>
