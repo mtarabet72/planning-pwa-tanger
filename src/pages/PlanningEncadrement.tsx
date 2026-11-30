@@ -9,7 +9,8 @@ import { canAccessAdmin } from '../types';
 import jsPDF from 'jspdf';
 import * as XLSX from 'xlsx';
 import { getLundi, addDays, formatDate, formatDisplay, formatDisplayLong, getNumeroSemaine, JOURS } from '../lib/dates';
-import { type Poste, POSTES_CYCLE, POSTES_SPECIAUX, POSTES_TOUS, POSTE_STYLE, POSTE_LABEL, POSTE_FILL } from '../lib/postes';
+import { type Poste, POSTES_CYCLE, POSTES_SPECIAUX, POSTES_ENCADREMENT, POSTES_PERMANENCE, POSTE_STYLE, POSTE_LABEL, POSTE_FILL } from '../lib/postes';
+import { synchroniserPermanence, diffPermanences, extrairePermanences, type AffectationCreneau } from '../lib/permanenceSync';
 import { detecterAnomalies } from '../lib/anomalies';
 
 type Fonction = 'employe' | 'chef_rayon' | 'assistante' | 'chef_departement';
@@ -198,6 +199,12 @@ export default function PlanningEncadrement() {
 
       if (!pid) { setSaving(false); return; }
 
+      // Permanences (PER-x) déjà enregistrées pour ce planning, avant écrasement : permet de libérer
+      // dans le planning Permanence celles qui sont retirées ou changées.
+      const { data: anciennes } = await supabase.from('planning_encadrement_lignes')
+        .select('collaborateur_id, jour, poste').eq('planning_id', pid).in('poste', [...POSTES_PERMANENCE]);
+      const avant = extrairePermanences((anciennes ?? []).map(l => ({ collaborateurId: l.collaborateur_id, jour: l.jour, poste: l.poste })));
+
       // Retire les lignes des collaborateurs absents de la grille avant d'écraser le reste (cf. lib/planningLignes)
       await purgerLignesOrphelines('planning_encadrement_lignes', pid, Object.keys(grille));
       const lignes = [];
@@ -213,9 +220,28 @@ export default function PlanningEncadrement() {
       setSaved(true);
       setTimeout(() => setSaved(false), 2000);
       void runCheck(semaine);
+
+      // Report automatique des permanences PER-M / PER-T / PER-S dans le planning Permanence (jour + créneau).
+      // Un échec ici n'annule pas l'enregistrement du planning, qui est déjà fait.
+      try {
+        const apres: AffectationCreneau[] = extrairePermanences(lignes.map(l => ({ collaborateurId: l.collaborateur_id, jour: l.jour, poste: l.poste })));
+        const conflits = await synchroniserPermanence(debut, diffPermanences(avant, apres).aLiberer, profile?.id);
+        if (conflits.length) {
+          toast.info('Plusieurs personnes ont la même permanence le même jour :\n' + conflits
+            .map(c => `${formatDisplay(new Date(`${c.jour}T00:00:00`))} — ${POSTE_LABEL[('PER-' + c.creneau) as Poste]}`).join('\n'));
+        } else if (apres.length || avant.length) {
+          toast.success('Permanences reportées dans le planning Permanence.');
+        }
+      } catch (errSync: any) {
+        console.error('[DEBUG planning encadrement] Erreur report permanence :', errSync);
+        toast.error(`Planning enregistré, mais le report dans la Permanence a échoué :\n${errSync?.message ?? errSync}`);
+      }
     } catch (err: any) {
       console.error('[DEBUG planning encadrement] Erreur sauvegarde :', err);
-      toast.error(`Erreur lors de la sauvegarde du planning :\n${err?.message ?? err}`);
+      const msg: string = err?.message ?? String(err);
+      toast.error(msg.includes('poste_enc_valide')
+        ? 'La base de données n\'accepte pas encore les postes PER-M / PER-T / PER-S : exécutez la migration SQL « ajout_postes_permanence_encadrement ».'
+        : `Erreur lors de la sauvegarde du planning :\n${msg}`);
     } finally {
       setSaving(false);
     }
@@ -323,6 +349,8 @@ export default function PlanningEncadrement() {
     y += 5;
     doc.setFontSize(6.5); doc.setTextColor(100, 100, 100);
     doc.text('M=Matin  T=Tranche  S=Soir  R=Repos  C=Congé  HN=Horaire Normal  MAL=Maladie  AT=Accident Travail  FOR=Formation  FE=Jour Férié  JR=Jour Récupération', margin, y);
+    y += 4;
+    doc.text('PER-M=Permanence Matin  PER-T=Permanence Tranche  PER-S=Permanence Soir', margin, y);
 
     doc.save(`planning_encadrement_${depNom.toLowerCase().replace(/\s+/g, '_')}_S${numSemaine}.pdf`);
   }
@@ -449,6 +477,14 @@ export default function PlanningEncadrement() {
           ))}
           <span className="text-xs text-gray-400 ml-1">(via appui long)</span>
         </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {POSTES_PERMANENCE.map(p => (
+            <span key={p} className={`text-xs px-2 py-0.5 rounded-lg border font-medium ${POSTE_STYLE[p]}`}>
+              {p} = {POSTE_LABEL[p]}
+            </span>
+          ))}
+          <span className="text-xs text-gray-400 ml-1">(via appui long — reportées automatiquement dans le planning Permanence)</span>
+        </div>
       </div>
 
       {loading ? (
@@ -528,8 +564,8 @@ export default function PlanningEncadrement() {
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="p-4 grid grid-cols-3 gap-2">
-              {POSTES_TOUS.map(p => (
+            <div className="p-4 grid grid-cols-3 gap-2 max-h-[70vh] overflow-y-auto">
+              {POSTES_ENCADREMENT.map(p => (
                 <button
                   key={p}
                   onClick={() => { setPoste(posteMenu.colId, posteMenu.jour, p); setPosteMenu(null); }}

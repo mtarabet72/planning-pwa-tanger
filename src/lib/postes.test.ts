@@ -1,6 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import {
   type Poste,
+  CRENEAU_DE_PERMANENCE,
+  POSTES_ENCADREMENT,
+  POSTES_PERMANENCE,
+  POSTES_TOUS as TOUS_POSTES,
+  estPostePermanence,
   POSTES_CYCLE,
   POSTES_SPECIAUX,
   POSTES_TOUS,
@@ -112,5 +117,22 @@ describe('estTravail / estRepos / estAbsence', () => {
     expect(estTravail('XYZ')).toBe(false);
     expect(estRepos('XYZ')).toBe(false);
     expect(estAbsence('XYZ')).toBe(false);
+  });
+});
+
+describe('permanences PER-M / PER-T / PER-S (planning Encadrement)', () => {
+  it('chaque permanence correspond au créneau Matin / Tranche / Soir de la Permanence', () => {
+    expect(CRENEAU_DE_PERMANENCE).toEqual({ 'PER-M': 'M', 'PER-T': 'T', 'PER-S': 'S' });
+  });
+
+  it('estPostePermanence reconnaît uniquement les trois permanences', () => {
+    expect(POSTES_PERMANENCE.every(p => estPostePermanence(p))).toBe(true);
+    expect(estPostePermanence('M')).toBe(false);
+    expect(estPostePermanence('PER')).toBe(false);
+  });
+
+  it('les permanences sont proposées dans l\'Encadrement uniquement (pas dans les postes des autres plannings)', () => {
+    expect(POSTES_ENCADREMENT).toEqual([...TOUS_POSTES, 'PER-M', 'PER-T', 'PER-S']);
+    expect(TOUS_POSTES.some(p => estPostePermanence(p))).toBe(false);
   });
 });

@@ -201,7 +201,7 @@ CREATE TABLE IF NOT EXISTS "public"."planning_encadrement_lignes" (
     "collaborateur_id" "uuid" NOT NULL,
     "jour" "date" NOT NULL,
     "poste" "text" DEFAULT 'R'::"text" NOT NULL,
-    CONSTRAINT "poste_enc_valide" CHECK (("poste" = ANY (ARRAY['M'::"text", 'T'::"text", 'S'::"text", 'R'::"text", 'C'::"text", 'MAL'::"text", 'AT'::"text", 'FOR'::"text", 'HN'::"text", 'FE'::"text", 'JR'::"text"])))
+    CONSTRAINT "poste_enc_valide" CHECK (("poste" = ANY (ARRAY['M'::"text", 'T'::"text", 'S'::"text", 'R'::"text", 'C'::"text", 'MAL'::"text", 'AT'::"text", 'FOR'::"text", 'HN'::"text", 'FE'::"text", 'JR'::"text", 'PER-M'::"text", 'PER-T'::"text", 'PER-S'::"text"])))
 );
 
 

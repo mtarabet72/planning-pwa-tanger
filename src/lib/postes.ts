@@ -1,5 +1,5 @@
 /** Codes de poste utilisés dans tous les plannings (rayon, encadrement, permanence, direction). */
-export type Poste = 'M' | 'T' | 'S' | 'R' | 'C' | 'HN' | 'MAL' | 'AT' | 'FOR' | 'FE' | 'JR';
+export type Poste = 'M' | 'T' | 'S' | 'R' | 'C' | 'HN' | 'MAL' | 'AT' | 'FOR' | 'FE' | 'JR' | 'PER-M' | 'PER-T' | 'PER-S';
 
 /** Cycle rapide (clic simple sur une case du planning). */
 export const POSTES_CYCLE: Poste[] = ['M', 'T', 'S', 'R', 'C'];
@@ -8,10 +8,23 @@ export const POSTES_SPECIAUX: Poste[] = ['HN', 'MAL', 'AT', 'FOR', 'FE', 'JR'];
 /** Tous les codes, pour le menu de sélection complet. */
 export const POSTES_TOUS: Poste[] = ['M', 'T', 'S', 'R', 'C', 'HN', 'MAL', 'AT', 'FOR', 'FE', 'JR'];
 
+/**
+ * Permanences (PER-M / PER-T / PER-S) : réservées au planning Encadrement. Un poste PER-x est reporté
+ * automatiquement dans le planning Permanence, sur le créneau Matin / Tranche / Soir du même jour.
+ */
+export type PostePermanence = 'PER-M' | 'PER-T' | 'PER-S';
+export type Creneau = 'M' | 'T' | 'S';
+export const POSTES_PERMANENCE: readonly PostePermanence[] = ['PER-M', 'PER-T', 'PER-S'];
+export const CRENEAU_DE_PERMANENCE: Record<PostePermanence, Creneau> = { 'PER-M': 'M', 'PER-T': 'T', 'PER-S': 'S' };
+export const estPostePermanence = (p: string): p is PostePermanence => (POSTES_PERMANENCE as readonly string[]).includes(p);
+/** Postes proposés dans le planning Encadrement : tous les postes + les 3 permanences. */
+export const POSTES_ENCADREMENT: Poste[] = [...POSTES_TOUS, ...POSTES_PERMANENCE];
+
 export const POSTE_LABEL: Record<Poste, string> = {
   M: 'Matin', T: 'Tranche', S: 'Soir', R: 'Repos', C: 'Congé',
   HN: 'Horaire Normal', MAL: 'Maladie', AT: 'Accident Travail', FOR: 'Formation',
   FE: 'Jour Férié', JR: 'Jour Récupération',
+  'PER-M': 'Permanence Matin', 'PER-T': 'Permanence Tranche', 'PER-S': 'Permanence Soir',
 };
 
 /** Style avec bordure — utilisé sur les grilles éditables (cases cliquables). */
@@ -27,6 +40,9 @@ export const POSTE_STYLE: Record<Poste, string> = {
   FOR: 'bg-violet-100 text-violet-800 border-violet-300',
   FE:  'bg-orange-100 text-orange-800 border-orange-300',
   JR:  'bg-cyan-100 text-cyan-800 border-cyan-300',
+  'PER-M': 'bg-fuchsia-100 text-fuchsia-800 border-fuchsia-300',
+  'PER-T': 'bg-pink-100 text-pink-800 border-pink-300',
+  'PER-S': 'bg-purple-100 text-purple-800 border-purple-300',
 };
 
 /** Style sans bordure — utilisé sur les affichages en lecture seule (Historique, Rapports). */
@@ -42,6 +58,9 @@ export const POSTE_STYLE_FLAT: Record<Poste, string> = {
   FOR: 'bg-violet-100 text-violet-800',
   FE:  'bg-orange-100 text-orange-800',
   JR:  'bg-cyan-100 text-cyan-800',
+  'PER-M': 'bg-fuchsia-100 text-fuchsia-800',
+  'PER-T': 'bg-pink-100 text-pink-800',
+  'PER-S': 'bg-purple-100 text-purple-800',
 };
 
 /** Couleurs de remplissage RGB pour les exports PDF (jsPDF). */
@@ -57,6 +76,9 @@ export const POSTE_FILL: Record<Poste, [number, number, number]> = {
   FOR: [237, 233, 254],
   FE:  [255, 237, 213],
   JR:  [207, 250, 254],
+  'PER-M': [250, 232, 255],
+  'PER-T': [252, 231, 243],
+  'PER-S': [243, 232, 255],
 };
 
 // Catégorisation utilisée pour les compteurs (rapports, consolidation, exports Excel).
