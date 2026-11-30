@@ -21,7 +21,7 @@ import {
   estAbsence,
 } from './postes';
 
-const TOUS_LES_POSTES: Poste[] = ['M', 'T', 'S', 'R', 'C', 'HN', 'MAL', 'AT', 'FOR', 'FE', 'JR'];
+const TOUS_LES_POSTES: Poste[] = ['M', 'T', 'S', 'R', 'C', 'HN', 'INV', 'MAL', 'AT', 'FOR', 'FE', 'JR'];
 
 describe('POSTES_TOUS', () => {
   it('est l\'union exacte de POSTES_CYCLE et POSTES_SPECIAUX, sans doublon', () => {
@@ -134,5 +134,19 @@ describe('permanences PER-M / PER-T / PER-S (planning Encadrement)', () => {
   it('les permanences sont proposées dans l\'Encadrement uniquement (pas dans les postes des autres plannings)', () => {
     expect(POSTES_ENCADREMENT).toEqual([...TOUS_POSTES, 'PER-M', 'PER-T', 'PER-S']);
     expect(TOUS_POSTES.some(p => estPostePermanence(p))).toBe(false);
+  });
+});
+
+describe('INV (inventaire de nuit)', () => {
+  it('est un poste de travail disponible dans tous les plannings', () => {
+    expect(estTravail('INV')).toBe(true);
+    expect(estRepos('INV')).toBe(false);
+    expect(estAbsence('INV')).toBe(false);
+    expect(TOUS_POSTES).toContain('INV');
+    expect(POSTES_ENCADREMENT).toContain('INV');
+  });
+
+  it('a un libellé explicite', () => {
+    expect(POSTE_LABEL.INV).toBe('Inventaire (nuit)');
   });
 });

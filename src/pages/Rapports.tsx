@@ -38,7 +38,7 @@ type TabType = 'journalier' | 'hebdomadaire' | 'mensuel';
 /** Libellé du groupe « Encadrement » (Chefs de Rayon & Assistantes) dans les listes, au même titre qu'un rayon. */
 const ENCADREMENT = 'Encadrement';
 
-const ORDRE_POSTE: Record<Poste, number> = { M: 0, T: 1, S: 2, HN: 3, 'PER-M': 4, 'PER-T': 5, 'PER-S': 6, R: 7, C: 8, MAL: 9, AT: 10, FOR: 11, FE: 12, JR: 13 };
+const ORDRE_POSTE: Record<Poste, number> = { M: 0, T: 1, S: 2, HN: 3, INV: 4, 'PER-M': 5, 'PER-T': 6, 'PER-S': 7, R: 8, C: 9, MAL: 10, AT: 11, FOR: 12, FE: 13, JR: 14 };
 
 const moisCourant = (): string => {
   const n = new Date();
