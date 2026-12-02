@@ -56,9 +56,9 @@ const hebdo: SemaineLigne[] = [
 
 const mensuel: MoisLigne[] = [
   { nom: 'A', prenom: 'a', rayonNom: 'Fruits', depNom: 'Frais', travail: 20, repos: 8, conge: 2, absences: 0, total: 30,
-    parPeriode: { M: 10, T: 2, S: 8, HN: 0 }, natures: { ...naturesVides(), M: 10, T: 2, S: 8, R: 8, C: 2 } },
+    parPeriode: { M: 10, T: 2, S: 8, HN: 0, INV: 0 }, natures: { ...naturesVides(), M: 10, T: 2, S: 8, R: 8, C: 2 } },
   { nom: 'B', prenom: 'b', rayonNom: 'Jouets', depNom: '', travail: 5, repos: 25, conge: 0, absences: 0, total: 30,
-    parPeriode: { M: 0, T: 5, S: 0, HN: 0 }, natures: { ...naturesVides(), T: 5, R: 25 } },
+    parPeriode: { M: 0, T: 5, S: 0, HN: 0, INV: 0 }, natures: { ...naturesVides(), T: 5, R: 25 } },
 ];
 
 describe('PERIODES', () => {
@@ -75,8 +75,8 @@ describe('basculerPeriode', () => {
     expect(basculerPeriode(['S'], 'S')).toEqual([]);
   });
 
-  it('revient à « Toutes » (tableau vide) quand les 4 périodes sont cochées', () => {
-    expect(basculerPeriode(['M', 'T', 'S'], 'HN')).toEqual([]);
+  it('revient à « Toutes » (tableau vide) quand toutes les périodes sont cochées', () => {
+    expect(basculerPeriode(['M', 'T', 'S', 'HN'], 'INV')).toEqual([]);
   });
 });
 
@@ -135,7 +135,7 @@ describe('filtrerMensuel', () => {
     const r = filtrerMensuel(mensuel, ['M', 'S']);
     expect(r).toHaveLength(1);
     expect(r[0].travail).toBe(18);
-    expect(r[0].parPeriode).toEqual({ M: 10, T: 0, S: 8, HN: 0 });
+    expect(r[0].parPeriode).toEqual({ M: 10, T: 0, S: 8, HN: 0, INV: 0 });
   });
 
   it('ne mute pas les données d\'origine', () => {
@@ -149,20 +149,20 @@ describe('statistiques', () => {
   it('statsJournalier : par département et global', () => {
     const s = statsJournalier(journalier);
     expect(s.total).toBe(4);
-    expect(s.global).toEqual({ M: 2, T: 1, S: 1, HN: 0 });
+    expect(s.global).toEqual({ M: 2, T: 1, S: 1, HN: 0, INV: 0 });
     expect(s.parDepartement.map(d => d.departement)).toEqual(['Bazar', 'Frais']);
     expect(s.parDepartement[1]).toMatchObject({ departement: 'Frais', M: 2, S: 1, total: 3 });
   });
 
   it('suit le filtre (statistiques calculées sur les données filtrées)', () => {
     const s = statsJournalier(filtrerJournalier(journalier, ['M']));
-    expect(s.global).toEqual({ M: 2, T: 0, S: 0, HN: 0 });
+    expect(s.global).toEqual({ M: 2, T: 0, S: 0, HN: 0, INV: 0 });
     expect(s.parDepartement).toHaveLength(1);
   });
 
   it('statsHebdo compte les jours-collaborateur et ignore les cases masquées / non travaillées', () => {
     const s = statsHebdo(hebdo);
-    expect(s.global).toEqual({ M: 2, T: 0, S: 1, HN: 0 });
+    expect(s.global).toEqual({ M: 2, T: 0, S: 1, HN: 0, INV: 0 });
     expect(s.total).toBe(3);
   });
 

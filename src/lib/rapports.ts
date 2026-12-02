@@ -8,7 +8,7 @@ import { type Poste, POSTE_LABEL } from './postes';
  * Ce sont exactement les postes de POSTES_TRAVAIL (lib/postes.ts).
  */
 
-export const PERIODES = ['M', 'T', 'S', 'HN'] as const satisfies readonly Poste[];
+export const PERIODES = ['M', 'T', 'S', 'HN', 'INV'] as const satisfies readonly Poste[];
 export type Periode = (typeof PERIODES)[number];
 
 export const PERIODE_LABEL: Record<Periode, string> = {
@@ -16,6 +16,7 @@ export const PERIODE_LABEL: Record<Periode, string> = {
   T: POSTE_LABEL.T,
   S: POSTE_LABEL.S,
   HN: POSTE_LABEL.HN,
+  INV: POSTE_LABEL.INV,
 };
 
 /** Couleurs des graphiques (alignées sur POSTE_STYLE : ambre / bleu / indigo / teal). */
@@ -24,6 +25,7 @@ export const PERIODE_COULEUR: Record<Periode, string> = {
   T: '#3b82f6',
   S: '#6366f1',
   HN: '#14b8a6',
+  INV: '#475569',
 };
 
 export const estPeriode = (p: string): p is Periode => (PERIODES as readonly string[]).includes(p);
@@ -31,10 +33,10 @@ export const estPeriode = (p: string): p is Periode => (PERIODES as readonly str
 // ─── Natures de poste (statistiques) : travail + repos, congé, maladie, férié, etc. ───────────
 
 /** Toutes les natures de poste, dans l'ordre d'affichage (travail d'abord, puis absences / repos). */
-export const NATURES = ['M', 'T', 'S', 'HN', 'PER-M', 'PER-T', 'PER-S', 'R', 'C', 'MAL', 'AT', 'FOR', 'FE', 'JR'] as const satisfies readonly Poste[];
+export const NATURES = ['M', 'T', 'S', 'HN', 'INV', 'PER-M', 'PER-T', 'PER-S', 'R', 'C', 'MAL', 'AT', 'FOR', 'FE', 'JR'] as const satisfies readonly Poste[];
 
 export const NATURE_COULEUR: Record<Poste, string> = {
-  M: '#f59e0b', T: '#3b82f6', S: '#6366f1', HN: '#14b8a6',
+  M: '#f59e0b', T: '#3b82f6', S: '#6366f1', HN: '#14b8a6', INV: '#475569',
   R: '#9ca3af', C: '#10b981', MAL: '#f43f5e', AT: '#ef4444', FOR: '#8b5cf6', FE: '#f97316', JR: '#06b6d4',
   'PER-M': '#d946ef', 'PER-T': '#ec4899', 'PER-S': '#a855f7',
 };
@@ -42,7 +44,7 @@ export const NATURE_COULEUR: Record<Poste, string> = {
 export const estPoste = (p: string): p is Poste => (NATURES as readonly string[]).includes(p);
 
 export const naturesVides = (): Record<Poste, number> =>
-  ({ M: 0, T: 0, S: 0, HN: 0, R: 0, C: 0, MAL: 0, AT: 0, FOR: 0, FE: 0, JR: 0, 'PER-M': 0, 'PER-T': 0, 'PER-S': 0 });
+  ({ M: 0, T: 0, S: 0, HN: 0, INV: 0, R: 0, C: 0, MAL: 0, AT: 0, FOR: 0, FE: 0, JR: 0, 'PER-M': 0, 'PER-T': 0, 'PER-S': 0 });
 
 /** Compte les occurrences de chaque nature dans une liste de codes de poste (codes inconnus ignorés). */
 export function compterNatures(postes: Iterable<string>): Record<Poste, number> {
@@ -109,7 +111,7 @@ export interface MoisLigne {
   natures: Record<Poste, number>;
 }
 
-export const periodesVides = (): Record<Periode, number> => ({ M: 0, T: 0, S: 0, HN: 0 });
+export const periodesVides = (): Record<Periode, number> => ({ M: 0, T: 0, S: 0, HN: 0, INV: 0 });
 
 // ─── Filtre par période ──────────────────────────────────────────────────────
 // Convention : tableau vide = « Toutes les périodes » (valeur par défaut).

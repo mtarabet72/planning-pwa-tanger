@@ -8,7 +8,7 @@ const stats = (nbDeps: number): StatsPeriodes => {
     departement: `Département ${i + 1} au nom volontairement très long pour tester la troncature`,
     ...periodesVides(), M: 3, T: 1, S: 2, total: 6,
   }));
-  return { parDepartement, global: { M: 3 * nbDeps, T: nbDeps, S: 2 * nbDeps, HN: 0 }, total: 6 * nbDeps };
+  return { parDepartement, global: { M: 3 * nbDeps, T: nbDeps, S: 2 * nbDeps, HN: 0, INV: 0 }, total: 6 * nbDeps };
 };
 
 const dessiner = (s: StatsPeriodes, periodes: ('M' | 'T' | 'S' | 'HN')[] = []) => {
@@ -47,7 +47,7 @@ describe('dessinerGraphiquesPDF', () => {
 
   it('fonctionne avec un filtre de période actif', () => {
     const s = stats(2);
-    s.global = { M: 6, T: 0, S: 0, HN: 0 };
+    s.global = { M: 6, T: 0, S: 0, HN: 0, INV: 0 };
     s.total = 6;
     const { fin } = dessiner(s, ['M']);
     expect(fin).toBeGreaterThan(28);

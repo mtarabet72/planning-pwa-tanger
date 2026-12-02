@@ -1,12 +1,12 @@
 /** Codes de poste utilisés dans tous les plannings (rayon, encadrement, permanence, direction). */
-export type Poste = 'M' | 'T' | 'S' | 'R' | 'C' | 'HN' | 'MAL' | 'AT' | 'FOR' | 'FE' | 'JR' | 'PER-M' | 'PER-T' | 'PER-S';
+export type Poste = 'M' | 'T' | 'S' | 'R' | 'C' | 'HN' | 'MAL' | 'AT' | 'FOR' | 'FE' | 'JR' | 'INV' | 'PER-M' | 'PER-T' | 'PER-S';
 
 /** Cycle rapide (clic simple sur une case du planning). */
 export const POSTES_CYCLE: Poste[] = ['M', 'T', 'S', 'R', 'C'];
 /** Codes spéciaux, accessibles via appui long / menu complet. */
-export const POSTES_SPECIAUX: Poste[] = ['HN', 'MAL', 'AT', 'FOR', 'FE', 'JR'];
+export const POSTES_SPECIAUX: Poste[] = ['HN', 'INV', 'MAL', 'AT', 'FOR', 'FE', 'JR'];
 /** Tous les codes, pour le menu de sélection complet. */
-export const POSTES_TOUS: Poste[] = ['M', 'T', 'S', 'R', 'C', 'HN', 'MAL', 'AT', 'FOR', 'FE', 'JR'];
+export const POSTES_TOUS: Poste[] = ['M', 'T', 'S', 'R', 'C', 'HN', 'INV', 'MAL', 'AT', 'FOR', 'FE', 'JR'];
 
 /**
  * Permanences (PER-M / PER-T / PER-S) : réservées au planning Encadrement. Un poste PER-x est reporté
@@ -23,7 +23,7 @@ export const POSTES_ENCADREMENT: Poste[] = [...POSTES_TOUS, ...POSTES_PERMANENCE
 export const POSTE_LABEL: Record<Poste, string> = {
   M: 'Matin', T: 'Tranche', S: 'Soir', R: 'Repos', C: 'Congé',
   HN: 'Horaire Normal', MAL: 'Maladie', AT: 'Accident Travail', FOR: 'Formation',
-  FE: 'Jour Férié', JR: 'Jour Récupération',
+  FE: 'Jour Férié', JR: 'Jour Récupération', INV: 'Inventaire (nuit)',
   'PER-M': 'Permanence Matin', 'PER-T': 'Permanence Tranche', 'PER-S': 'Permanence Soir',
 };
 
@@ -40,6 +40,7 @@ export const POSTE_STYLE: Record<Poste, string> = {
   FOR: 'bg-violet-100 text-violet-800 border-violet-300',
   FE:  'bg-orange-100 text-orange-800 border-orange-300',
   JR:  'bg-cyan-100 text-cyan-800 border-cyan-300',
+  INV: 'bg-slate-200 text-slate-800 border-slate-400',
   'PER-M': 'bg-fuchsia-100 text-fuchsia-800 border-fuchsia-300',
   'PER-T': 'bg-pink-100 text-pink-800 border-pink-300',
   'PER-S': 'bg-purple-100 text-purple-800 border-purple-300',
@@ -58,6 +59,7 @@ export const POSTE_STYLE_FLAT: Record<Poste, string> = {
   FOR: 'bg-violet-100 text-violet-800',
   FE:  'bg-orange-100 text-orange-800',
   JR:  'bg-cyan-100 text-cyan-800',
+  INV: 'bg-slate-200 text-slate-800',
   'PER-M': 'bg-fuchsia-100 text-fuchsia-800',
   'PER-T': 'bg-pink-100 text-pink-800',
   'PER-S': 'bg-purple-100 text-purple-800',
@@ -76,6 +78,7 @@ export const POSTE_FILL: Record<Poste, [number, number, number]> = {
   FOR: [237, 233, 254],
   FE:  [255, 237, 213],
   JR:  [207, 250, 254],
+  INV: [226, 232, 240],
   'PER-M': [250, 232, 255],
   'PER-T': [252, 231, 243],
   'PER-S': [243, 232, 255],
@@ -85,7 +88,7 @@ export const POSTE_FILL: Record<Poste, [number, number, number]> = {
 // Note : cette catégorisation diffère intentionnellement de celle de lib/anomalies.ts, qui
 // traite FOR (formation) comme un poste de travail effectif pour la détection d'anomalies —
 // les deux usages ont des besoins différents et ne doivent pas être unifiés sans décision métier.
-export const POSTES_TRAVAIL: readonly Poste[] = ['M', 'T', 'S', 'HN'];
+export const POSTES_TRAVAIL: readonly Poste[] = ['M', 'T', 'S', 'HN', 'INV'];
 export const POSTES_REPOS: readonly Poste[] = ['R', 'C', 'FE', 'JR'];
 export const POSTES_ABSENCE: readonly Poste[] = ['MAL', 'AT', 'FOR'];
 
