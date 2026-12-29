@@ -1,6 +1,6 @@
 # Planning PWA — Marjane Tanger
 
-Application de gestion des plannings hebdomadaires (React + Vite + TypeScript + Supabase), déployée sur GitHub Pages.
+Application de gestion des plannings hebdomadaires (React + Vite + TypeScript + Supabase), déployée sur Vercel.
 
 ## Prérequis
 
@@ -41,7 +41,7 @@ Les affectations (`rayon_ids`, `departement_ids`) sont des tableaux : un utilisa
 
 ## Déploiement
 
-Push sur `main` → GitHub Actions build et déploie automatiquement sur GitHub Pages.
+Push sur `main` → Vercel build et déploie automatiquement (GitHub Actions lance uniquement les tests).
 
 ## Base de données
 
