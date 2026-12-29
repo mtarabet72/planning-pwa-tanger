@@ -38,7 +38,7 @@ export default function Login() {
     const { error: err } = await supabase.auth.resetPasswordForEmail(
       resetEmail.trim(),
       {
-        redirectTo: `${window.location.origin}/planning-pwa-tanger`,
+        redirectTo: window.location.origin,
       }
     );
 
